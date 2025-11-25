@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Bannane, le dragibus jaune — Jeu complet</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --bg:#0f0f12;
+      --card:#141424;
+      --text:#e9e9f4;
+      --muted:#b7b7c9;
+      --yellow:#ffd84a;
+      --yellow-dark:#e6c23f;
+      --accent:#6a6afc;
+    }
+
+    html,body{height:100%; margin:0;}
+    body{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background: radial-gradient(900px 600px at 20% 10%, #171722 0%, var(--bg) 55%);
+      color:var(--text);
+      font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    .wrap{
+      width:92%;
+      max-width:720px;
+      padding:28px;
+      border-radius:16px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.03);
+      box-shadow:0 30px 60px rgba(0,0,0,0.45);
+      text-align:center;
+      box-sizing:border-box;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      align-items:center;
+    }
+
+    h1{margin:0; font-size:1.4rem;}
+    p{margin:0; color:var(--muted); font-size:0.95rem;}
+
+    .candy{
+      width:240px;
+      height:240px;
+      border-radius:50%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      background: radial-gradient(120px 120px at 40% 30%, #fff7a8 0%, var(--yellow) 45%, var(--yellow-dark) 100%);
+      box-shadow:
+        inset -12px -18px 30px rgba(0,0,0,0.22),
+        inset 10px 12px 22px rgba(255,255,255,0.28),
+        0 30px 60px rgba(0,0,0,0.5);
+      transition: transform 140ms ease, filter 160ms ease, opacity 300ms ease;
+      z-index:2;
+      position:relative;
+      overflow:visible;
+    }
+    .candy:active{ transform:translateY(2px) scale(0.99); }
+    .face{ width:150px; height:100px; position:relative; }
+    .eye{ width:20px; height:20px; background:#111; border-radius:50%; position:absolute; top:18px; }
+    .eye.left{ left:28px; } .eye.right{ right:28px; }
+    .mouth{ width:72px; height:30px; border-radius:999px; position:absolute; left:50%; transform:translateX(-50%); bottom:6px; background:linear-gradient(180deg,#232323,#0f0f0f); transition:all 220ms ease; }
+    .mouth.sad{ width:44px; height:12px; bottom:28px; background:#111; border-radius:50%; }
+
+    .face .tear {
+      position: absolute;
+      width: 8px;
+      height: 14px;
+      background: linear-gradient(180deg, #9fd6ff, #4aa8ff);
+      border-radius: 6px;
+      opacity: 0.95;
+      transform: translateY(0) scaleY(1);
+      pointer-events: none;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    }
+    .face .tear.left { left: 22px; top: 40px; }
+    .face .tear.right { right: 22px; top: 40px; }
+    @keyframes tearFall {
+      0%   { transform: translateY(0) scaleY(1); opacity: 0.95; }
+      60%  { transform: translateY(18px) scaleY(1.1); opacity: 0.8; }
+      100% { transform: translateY(36px) scaleY(1.2); opacity: 0; }
+    }
+    .face.crying .tear { animation: tearFall 900ms linear infinite; }
+    .face.joy .tear { background: linear-gradient(180deg, #fff1a8, #ffd84a); box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+
+    .candy.sad{ background: linear-gradient(120deg, #ffd84a 0%, #e6c23f 60%, #c9b24a 100%); filter:brightness(0.95); }
+    .candy.bruised{ background: linear-gradient(120deg,#e6c23f 0%, #b86f6f 60%); }
+    .candy.dead{ background:#333; filter:grayscale(100%) contrast(0.8); cursor:default; }
+
+    .wound {
+      position:absolute;
+      width:18px;
+      height:10px;
+      background: radial-gradient(circle at 30% 30%, #6b1f1f 0%, #3b0f0f 60%);
+      border-radius:6px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35), inset -2px -2px 4px rgba(255,80,80,0.12);
+      transform:rotate(-10deg);
+      opacity:0;
+      transition:opacity 220ms ease, transform 220ms ease;
+      pointer-events:none;
+    }
+    .wound.show { opacity:1; transform:translateY(0) rotate(0deg); }
+
+    .w1{ left:18px; top:12px; }
+    .w2{ right:18px; top:12px; }
+    .w3{ left:8px; bottom:18px; }
+    .w4{ right:8px; bottom:18px; }
+    .w5{ left:50%; top:6px; transform:translateX(-50%) rotate(-6deg); }
+
+    .msg{ min-height:56px; padding:12px 14px; border-radius:10px; background:#111226; border:1px dashed rgba(255,255,255,0.03); color:var(--text); width:100%; box-sizing:border-box; }
+    .counter{ color:var(--muted); font-size:0.95rem; }
+
+    .modal-backdrop{
+      position:fixed; inset:0; display:none; align-items:center; justify-content:center;
+      background:rgba(0,0,0,0.6); z-index:999;
+    }
+    .modal{
+      width:92%; max-width:520px; background:var(--card); border-radius:12px; padding:18px; border:1px solid rgba(255,255,255,0.03);
+      box-shadow:0 10px 30px rgba(0,0,0,0.5);
+      color:var(--text);
+    }
+    .modal h2{ margin:0 0 8px; font-size:1.1rem; }
+    .modal p{ margin:0 0 14px; color:var(--muted); white-space:pre-line; }
+    .row{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+    .btn{ padding:10px 14px; border-radius:10px; font-weight:700; cursor:pointer; border:1px solid rgba(255,255,255,0.03); background:transparent; color:var(--text); }
+    .btn.primary{ background:linear-gradient(180deg,var(--accent),#4a4ae3); color:#0b0b14; border:none; }
+
+    #lifeBar{ width:340px; height:22px; background:#222; border-radius:12px; overflow:hidden; margin-top:8px; display:none; border:1px solid rgba(255,255,255,0.03); }
+    #lifeFill{ height:100%; width:100%; background:linear-gradient(90deg,#ff6b6b,#ff3b3b); transition:width 160ms linear; }
+
+    #endScreen{
+      position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:2000;
+      background:#000; color:#fff; flex-direction:column; text-align:center; padding:20px;
+    }
+    #endScreen.happy{ background:#000; color:#fff; }
+    #endScreen h2{ margin:0 0 12px; font-size:1.4rem; }
+    #endScreen p{ margin:0 0 18px; color:#bbb; }
+
+    @keyframes explodeScale {
+      0%{ transform:scale(1); opacity:1; }
+      100%{ transform:scale(2.2); opacity:0; }
+    }
+
+    .replay-btn { margin-top:12px; padding:10px 16px; border-radius:10px; background:linear-gradient(180deg,#4ad39a,#2fb07a); color:#041014; font-weight:800; border:none; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <main class="wrap" role="main" aria-labelledby="title">
+    <h1 id="title">Bannane, le dragibus jaune</h1>
+    <p>Chaque clic déclenche une phrase. Attention aux extrêmes.</p>
+
+    <div id="candy" class="candy" title="Cliquez sur Bannane" role="button" aria-pressed="false">
+      <div class="face" aria-hidden="true">
+        <div class="eye left"></div>
+        <div class="eye right"></div>
+        <div class="mouth" id="mouth"></div>
+
+        <div class="wound w1" id="w1"></div>
+        <div class="wound w2" id="w2"></div>
+        <div class="wound w3" id="w3"></div>
+        <div class="wound w4" id="w4"></div>
+        <div class="wound w5" id="w5"></div>
+      </div>
+    </div>
+
+    <div id="msg" class="msg">Bannane: "Bonjour. Clique sur moi."</div>
+    <div id="counter" class="counter">Clics: 0</div>
+    <div id="lifeBar" aria-hidden="true"><div id="lifeFill"></div></div>
+  </main>
+
+  <!-- Modal 15/30 -->
+  <div class="modal-backdrop" id="backdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <h2 id="modal-title">Arrêter le jeu ?</h2>
+      <p id="modal-text">Bannane: “On a cliqué quinze fois. Tu veux qu’on s’arrête ?”</p>
+      <div class="row">
+        <button class="btn" id="noBtn">Non, continuer</button>
+        <button class="btn primary" id="yesBtn">Oui, arrêter</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 50 -->
+  <div class="modal-backdrop" id="backdrop50" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h2>Pourquoi tu continues de cliquer ?</h2>
+      <div class="row" style="flex-direction:column; gap:12px;">
+        <button class="btn" id="ans1">Je ne sais pas</button>
+        <button class="btn" id="ans2">Par plaisir</button>
+        <button class="btn" id="ans3">Par curiosité</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 80 : histoire + choix -->
+  <div class="modal-backdrop" id="backdrop80" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal80-title">
+      <h2 id="modal80-title">L'histoire de Bannane</h2>
+      <p id="modal80-text">
+Bannane: "Au début, tout allait bien. J'étais juste un rond jaune, posé sur une étagère.
+Les enfants riaient, on me choisissait parfois, on me laissait fondre doucement dans la bouche.
+Puis un jour, tu es venu. Tu as cliqué. Au début c'était drôle, puis c'est devenu une habitude.
+Chaque clic m'a rapproché d'un endroit où je ne voulais pas aller. J'ai perdu mes couleurs, mes sourires.
+Et maintenant je me demande : est-ce que tout cela vaut la peine ?"
+      </p>
+      <div class="row">
+        <button class="btn" id="cont80">Continuer à me voir</button>
+        <button class="btn primary" id="stop80">Arrêter, je veux que tu vives</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 95 : laisser en vie ou continuer -->
+  <div class="modal-backdrop" id="backdrop95" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal95-title">
+      <h2 id="modal95-title">Une dernière chance</h2>
+      <p id="modal95-text">Bannane: "Tu es presque arrivé. Si tu me laisses en vie, je te dirai un secret."</p>
+      <div class="row">
+        <button class="btn" id="keep95">Laisser la bannane en vie</button>
+        <button class="btn primary" id="cont95">Continuer (rien ne se passe)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Écran final -->
+  <div id="endScreen" role="dialog" aria-modal="true">
+    <h2 id="endTitle">Bannane: "Pourquoi tu as fait ça…?"</h2>
+    <p id="endText">La page ne se ferme pas. Tu peux rejouer.</p>
+    <button class="replay-btn" id="replayBtn">Rejouer</button>
+  </div>
+
+  <script>
+    /* DOM */
+    const candy = document.getElementById('candy');
+    const msg = document.getElementById('msg');
+    const counter = document.getElementById('counter');
+    const mouth = document.getElementById('mouth');
+    const lifeBar = document.getElementById('lifeBar');
+    const lifeFill = document.getElementById('lifeFill');
+    const backdrop = document.getElementById('backdrop');
+    const yesBtn = document.getElementById('yesBtn');
+    const noBtn = document.getElementById('noBtn');
+    const modalText = document.getElementById('modal-text');
+    const backdrop50 = document.getElementById('backdrop50');
+    const ans1 = document.getElementById('ans1');
+    const ans2 = document.getElementById('ans2');
+    const ans3 = document.getElementById('ans3');
+    const backdrop80 = document.getElementById('backdrop80');
+    const cont80 = document.getElementById('cont80');
+    const stop80 = document.getElementById('stop80');
+    const backdrop95 = document.getElementById('backdrop95');
+    const keep95 = document.getElementById('keep95');
+    const cont95 = document.getElementById('cont95');
+    const endScreen = document.getElementById('endScreen');
+    const endTitle = document.getElementById('endTitle');
+    const endText = document.getElementById('endText');
+    const replayBtn = document.getElementById('replayBtn');
+
+    const w1 = document.getElementById('w1');
+    const w2 = document.getElementById('w2');
+    const w3 = document.getElementById('w3');
+    const w4 = document.getElementById('w4');
+    const w5 = document.getElementById('w5');
+
+    /* Lines */
+    const lines = [
+      "Bannane: “Ce jeu n’a aucun sens, mais tu es là.”",
+      "Bannane: “On clique, on oublie pourquoi.”",
+      "Bannane: “Je suis jaune. C’est ma seule qualité, peut-être.”",
+      "Bannane: “Si tu attends un but, je n’en ai pas.”",
+      "Bannane: “Parfois, le vide est plus sucré que prévu.”",
+      "Bannane: “Tu cliques, je parle. On fait semblant.”",
+      "Bannane: “Chaque clic pèse rien, mais ensemble… toujours rien.”",
+      "Bannane: “Je répète: ce jeu n’a aucun sens.”",
+      "Bannane: “J’existe parce que tu me regardes.”",
+      "Bannane: “Et quand tu partiras, je serai juste un rond.”",
+      "Bannane: “Tu as faim ou juste besoin d’appuyer sur quelque chose ?”",
+      "Bannane: “Les dragibus n’ont pas de fin heureuse.”",
+      "Bannane: “Je suis sucré, mais mes phrases sont fades.”",
+      "Bannane: “On approche d’un nombre… important ?”",
+      "Bannane: “Quinze. On y est.”",
+      "Bannane: “Trente… tu insistes vraiment.”",
+      "Bannane: “Cinquante… pourquoi tu continues ?”",
+      "Bannane: “Soixante… je deviens triste.”",
+      "Bannane: “Soixante-et-un… pourquoi tu me fais ça ?”",
+      "Bannane: “Quatre-vingts… j’ai des bleus maintenant.”",
+      "Bannane: “Cent… je n’en peux plus.”"
+    ];
+
+    const woundsLines = [
+      "Bannane: “J'en peux plus… arrête, s'il te plaît.”",
+      "Bannane: “Encore un clic et je tombe.”",
+      "Bannane: “Ça fait mal… arrête.”",
+      "Bannane: “Je suis tout abîmé… arrête.”",
+      "Bannane: “Je n'ai plus de force… arrête.”",
+      "Bannane: “S'il te plaît, laisse-moi.”",
+      "Bannane: “Je ne veux plus… arrête.”",
+      "Bannane: “C'est trop… arrête maintenant.”",
+      "Bannane: “Ne clique plus… je t'en supplie.”"
+    ];
+
+    /* State */
+    let clicks = 0;
+    let ended = false;
+    let life = 0;
+
+    /* Modals helpers */
+    function openModal(el){ el.style.display = "flex"; el.setAttribute('aria-hidden','false'); }
+    function closeModal(el){ el.style.display = "none"; el.setAttribute('aria-hidden','true'); }
+
+    /* Speak */
+    function speak(){
+      if (ended) return;
+      const idx = clicks - 1;
+      if (idx >= 0 && idx < lines.length) {
+        msg.textContent = lines[idx];
+      } else {
+        msg.textContent = "Bannane: “Toujours pareil, toujours absurde.”";
+      }
+      counter.textContent = "Clics: " + clicks;
+    }
+
+    /* Tears */
+    function addTears(joy=false) {
+      const faceEl = candy.querySelector('.face');
+      if (!faceEl) return;
+      if (!faceEl.querySelector('.tear.left')) {
+        const tearL = document.createElement('div');
+        tearL.className = 'tear left';
+        faceEl.appendChild(tearL);
+      }
+      if (!faceEl.querySelector('.tear.right')) {
+        const tearR = document.createElement('div');
+        tearR.className = 'tear right';
+        faceEl.appendChild(tearR);
+      }
+      faceEl.classList.remove('crying','joy');
+      if (joy) faceEl.classList.add('joy');
+      faceEl.classList.add('crying');
+    }
+    function removeTears() {
+      const faceEl = candy.querySelector('.face');
+      if (!faceEl) return;
+      faceEl.classList.remove('crying','joy');
+      const existing = faceEl.querySelectorAll('.tear');
+      existing.forEach(t => t.remove());
+    }
+
+    /* Wounds */
+    function showWounds() {
+      candy.classList.add('bruised');
+      [w1,w2,w3,w4,w5].forEach((w, i) => {
+        setTimeout(() => { w.classList.add('show'); }, i * 120);
+      });
+    }
+    function hideWounds() {
+      candy.classList.remove('bruised');
+      [w1,w2,w3,w4,w5].forEach(w => w.classList.remove('show'));
+    }
+
+    /* Reset game */
+    function resetGame() {
+      clicks = 0;
+      ended = false;
+      life = 0;
+      counter.textContent = "Clics: 0";
+      msg.textContent = 'Bannane: "Bonjour. Clique sur moi."';
+      lifeBar.style.display = "none";
+      lifeFill.style.width = "0%";
+      candy.className = 'candy';
+      mouth.className = 'mouth';
+      candy.style.filter = '';
+      candy.style.cursor = 'pointer';
+      candy.style.transform = '';
+      candy.style.opacity = '1';
+      removeTears();
+      hideWounds();
+      endScreen.style.display = 'none';
+      endScreen.classList.remove('happy');
+      document.querySelector('.wrap').style.opacity = '1';
+    }
+
+    /* Click handler */
+    candy.addEventListener('click', () => {
+      if (ended) return;
+
+      clicks++;
+      speak();
+
+      candy.animate(
+        [{ transform: "scale(1)" }, { transform: "scale(0.96)" }, { transform: "scale(1)" }],
+        { duration: 140, easing: "ease-out" }
+      );
+
+      if (clicks === 15) {
+        modalText.textContent = "Bannane: “On a cliqué quinze fois. Tu veux qu’on s’arrête ?”";
+        openModal(backdrop);
+        return;
+      }
+
+      if (clicks === 30) {
+        modalText.textContent = "Bannane: “On a cliqué trente fois. Tu es toujours là… Tu veux qu’on s’arrête maintenant ?”";
+        openModal(backdrop);
+        return;
+      }
+
+      if (clicks === 50) {
+        openModal(backdrop50);
+        return;
+      }
+
+      if (clicks === 60) {
+        msg.textContent = "Bannane: “Pourquoi on fait ça…?”";
+        return;
+      }
+
+      if (clicks === 61) {
+        msg.textContent = "Bannane: “Pourquoi tu me fais ça ?”";
+        return;
+      }
+
+      if (clicks === 70) {
+        removeTears();
+        candy.classList.add("sad");
+        mouth.classList.add("sad");
+        msg.textContent = "Bannane: “…snif… pourquoi tu continues ?”";
+        addTears(false);
+        return;
+      }
+
+      if (clicks === 80) {
+        removeTears();
+        candy.classList.add("sad");
+        mouth.classList.add("sad");
+        openModal(backdrop80);
+        return;
+      }
+
+      if (clicks === 90) {
+        removeTears();
+        candy.classList.add("bruised");
+        mouth.classList.add("sad");
+        msg.textContent = "Bannane: “Aïe… je suis blessé partout.”";
+        showWounds();
+        return;
+      }
+
+      if (clicks > 90 && clicks < 100) {
+        const idx = clicks - 91;
+        const text = woundsLines[idx] || "Bannane: “J'en peux plus… arrête.”";
+        candy.classList.add('bruised');
+        mouth.classList.add('sad');
+        candy.animate(
+          [{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(0)" }],
+          { duration: 260, easing: "ease-in-out" }
+        );
+        msg.textContent = text;
+        [w1,w2,w3,w4,w5].forEach((w, i) => {
+          setTimeout(() => { w.classList.add('show'); }, i * 80);
+        });
+
+        if (clicks === 95) {
+          openModal(backdrop95);
+        }
+        return;
+      }
+
+      if (clicks === 100) {
+        removeTears();
+        candy.classList.add("dead");
+        mouth.classList.remove("sad");
+        msg.textContent = "Bannane s’effondre… essaye de le réanimer.";
+        lifeBar.style.display = "block";
+        life = 100;
+        lifeFill.style.width = life + "%";
+        return;
+      }
+
+      if (clicks > 100 && life > 0) {
+        const decrement = 25;
+        life = Math.max(0, life - decrement);
+        lifeFill.style.width = life + "%";
+        msg.textContent = "Tu appuies pour le réanimer… jauge: " + life + "%";
+
+        if (life <= 0) {
+          lifeBar.style.animation = "explodeScale 600ms forwards";
+          candy.style.transition = "transform 400ms ease, opacity 400ms ease";
+          candy.style.transform = "scale(0.6) rotate(-10deg)";
+          candy.style.opacity = "0";
+
+          setTimeout(() => {
+            lifeBar.style.display = "none";
+            endTitle.textContent = 'Bannane: "C\'était ça ton but ? Me tuer ? Tu l\'as fait."';
+            endText.textContent = 'La page ne se ferme pas. Tu peux rejouer.';
+            endScreen.style.display = "flex";
+          }, 700);
+        }
+      }
+    });
+
+    /* Modal 15/30 handlers */
+    yesBtn.addEventListener('click', () => {
+      ended = true;
+      closeModal(backdrop);
+      msg.textContent = "Bannane: “D’accord. On s’arrête ici.”";
+      candy.style.filter = "grayscale(40%) brightness(0.85)";
+      candy.style.cursor = "not-allowed";
+    });
+    noBtn.addEventListener('click', () => {
+      closeModal(backdrop);
+      msg.textContent = "Bannane: “Alors on continue… même si ça ne mène nulle part.”";
+    });
+
+    /* Modal 50 handlers */
+    ans1.addEventListener('click', () => { msg.textContent = "Bannane: “Tu ne sais pas… mais tu continues quand même.”"; closeModal(backdrop50); });
+    ans2.addEventListener('click', () => { msg.textContent = "Bannane: “Par plaisir ? Alors mon malheur est ton amusement…”"; closeModal(backdrop50); });
+    ans3.addEventListener('click', () => { msg.textContent = "Bannane: “Par curiosité… tu veux voir jusqu’où je tombe.”"; closeModal(backdrop50); });
+
+    /* Modal 80 handlers */
+    cont80.addEventListener('click', () => {
+      closeModal(backdrop80);
+      msg.textContent = "Bannane: “Tu choisis de continuer… alors je continuerai à exister pour toi.”";
+    });
+    stop80.addEventListener('click', () => {
+      closeModal(backdrop80);
+      ended = true;
+      msg.textContent = "Bannane: “Merci… merci d’avoir choisi la vie.”";
+      addTears(true);
+      mouth.classList.remove('sad');
+      mouth.style.background = 'linear-gradient(180deg,#ffdfe0,#fff1a8)';
+      mouth.style.height = '18px';
+      mouth.style.width = '60px';
+      mouth.style.bottom = '10px';
+      candy.animate(
+        [{ transform: "scale(1)" }, { transform: "scale(1.04)" }, { transform: "scale(1)" }],
+        { duration: 700, iterations: 2, easing: "ease-in-out" }
+      );
+      setTimeout(() => {
+        document.querySelector('.wrap').style.transition = 'opacity 400ms ease';
+        document.querySelector('.wrap').style.opacity = '0';
+        endTitle.textContent = 'Bannane: "Merci. Fin heureuse."';
+        endText.textContent = 'Tu as choisi d’arrêter. Bannane te remercie et sourit.';
+        endScreen.classList.add('happy');
+        endScreen.style.display = 'flex';
+      }, 900);
+    });
+
+    /* Modal 95 handlers */
+    keep95.addEventListener('click', () => {
+      closeModal(backdrop95);
+      // Player leaves Bannane alive: Bannane tells a secret, wait 10s, then show end screen (happy)
+      ended = true;
+      removeTears();
+      addTears(true);
+      mouth.classList.remove('sad');
+      mouth.style.background = 'linear-gradient(180deg,#ffdfe0,#fff1a8)';
+      mouth.style.height = '18px';
+      mouth.style.width = '60px';
+      mouth.style.bottom = '10px';
+      msg.textContent = 'Bannane: "D\'accord… je vais te dire un secret : j\'ai une famille qui m\'attend Merci."';
+
+      // Wait 10 seconds before showing the happy end screen
+      setTimeout(() => {
+        document.querySelector('.wrap').style.transition = 'opacity 400ms ease';
+        document.querySelector('.wrap').style.opacity = '0';
+        endTitle.textContent = 'Bannane: "Secret partagé."';
+        endText.textContent = 'Tu as laissé Bannane en vie. Rejoue si tu veux.';
+        endScreen.classList.add('happy');
+        endScreen.style.display = 'flex';
+      }, 10000); // 10000 ms = 10 secondes
+    });
+
+    cont95.addEventListener('click', () => {
+      closeModal(backdrop95);
+      msg.textContent = "Bannane: “Tu as choisi de continuer… alors je continue.”";
+    });
+
+    /* Replay button */
+    replayBtn.addEventListener('click', () => {
+      resetGame();
+    });
+
+    /* Accessibility: Esc closes modals */
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeModal(backdrop);
+        closeModal(backdrop50);
+        closeModal(backdrop80);
+        closeModal(backdrop95);
+      }
+    });
+
+    /* Init */
+    counter.textContent = "Clics: 0";
+    lifeFill.style.width = "0%";
+    [w1,w2,w3,w4,w5].forEach(w => w.classList.remove('show'));
+  </script>
+</body>
+</html>
